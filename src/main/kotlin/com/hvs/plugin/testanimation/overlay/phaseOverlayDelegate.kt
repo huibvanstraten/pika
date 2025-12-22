@@ -1,11 +1,12 @@
 package com.hvs.plugin.testanimation.overlay
 
-import com.hvs.plugin.anchor.AnchorBoundsProvider
-import com.hvs.plugin.anchor.AnchorBoundsResolver
 import com.hvs.plugin.monitor.GraphicsConfigurationResolver
 import com.hvs.plugin.testanimation.phase.PhaseCompletion
 import com.hvs.plugin.testanimation.phase.PhaseSpec
 import com.hvs.plugin.testanimation.phase.PositionRef
+import com.hvs.plugin.testanimation.port.AnchorBoundsPort
+import com.hvs.plugin.testanimation.port.ScheduledTask
+import com.hvs.plugin.testanimation.port.SchedulerPort
 import com.hvs.plugin.testanimation.render.AnchorApplier
 import com.hvs.plugin.testanimation.render.EasingScale
 import com.hvs.plugin.testanimation.render.PixelSnapper
@@ -14,10 +15,10 @@ import com.hvs.plugin.testanimation.render.RenderSizeResolver
 import com.hvs.plugin.testanimation.runtime.PhaseExecutor
 import java.awt.Image
 import java.awt.Point
-import javax.swing.Timer
 
 class PhaseOverlayDelegate(
-    private val boundsProvider: AnchorBoundsProvider,
+    private val anchorBoundsPort: AnchorBoundsPort,
+    private val scheduler: SchedulerPort,
 ) {
 
     // lifecycle hooks
@@ -25,7 +26,7 @@ class PhaseOverlayDelegate(
     var onFrameResolved: (() -> Unit)? = null
 
     private var executor: PhaseExecutor? = null
-    private var timer: Timer? = null
+    private var scheduledTask: ScheduledTask? = null
 
     // logical position (motion result)
     var logicalX = 0
@@ -41,7 +42,7 @@ class PhaseOverlayDelegate(
     var renderMetrics: RenderMetrics? = null
         private set
 
-    // ------------------------------------------------------------
+    private val tickMs = 16
 
     fun start(
         phase: PhaseSpec,
@@ -65,15 +66,15 @@ class PhaseOverlayDelegate(
 
         executor = exec
 
-        timer = Timer(16) {
-            exec.tick(16)
+        scheduledTask = scheduler.scheduleEvery(tickMs) {
+            exec.tick(tickMs)
             afterTick?.invoke()
-        }.also { it.start() }
+        }
     }
 
     fun stop() {
-        timer?.stop()
-        timer = null
+        scheduledTask?.cancel()
+        scheduledTask = null
         executor = null
         resolvedFrame = null
         renderMetrics = null
@@ -147,10 +148,6 @@ class PhaseOverlayDelegate(
         onFrameResolved?.invoke()
     }
 
-    // ------------------------------------------------------------
-    // PositionRef resolution
-    // ------------------------------------------------------------
-
     private fun resolvePositionRef(ref: PositionRef): Pair<Int, Int> =
         when (ref) {
             PositionRef.Current ->
@@ -160,10 +157,12 @@ class PhaseOverlayDelegate(
                 ref.x to ref.y
 
             is PositionRef.RelativeToParent -> {
-                val bounds = AnchorBoundsResolver.resolve(
-                    spec = executor!!.spec,
-                    provider = boundsProvider
+                val spec = requireNotNull(executor).spec
+
+                val bounds = anchorBoundsPort.boundsFor(
+                    anchor = spec.anchorSpace
                 )
+
                 val x = bounds.x + (bounds.width * ref.xRatio).toInt()
                 val y = bounds.y + (bounds.height * ref.yRatio).toInt()
                 x to y

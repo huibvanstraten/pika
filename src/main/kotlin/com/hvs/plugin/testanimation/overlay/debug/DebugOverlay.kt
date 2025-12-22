@@ -1,6 +1,5 @@
-package com.hvs.plugin.testanimation.overlay
+package com.hvs.plugin.testanimation.overlay.debug
 
-import com.hvs.plugin.testanimation.overlay.debug.PhaseDebugAdapter
 import com.hvs.plugin.testanimation.phase.MotionSpec
 import com.intellij.ui.JBColor
 import java.awt.Graphics

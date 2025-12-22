@@ -1,12 +1,12 @@
 package com.hvs.plugin.testanimation.runtime
 
 
-import com.hvs.plugin.SoundPlayer
-import com.hvs.plugin.testanimation.assets.SoundMapping
+import com.hvs.plugin.testanimation.audio.IntelliJSoundAdapter
 import com.hvs.plugin.testanimation.phase.DurationSpec
 import com.hvs.plugin.testanimation.phase.PhaseCompletion
 import com.hvs.plugin.testanimation.phase.PhaseSpec
 import com.hvs.plugin.testanimation.phase.PositionRef
+import com.hvs.plugin.testanimation.port.SoundPort
 import com.hvs.plugin.testanimation.runtime.engines.EasingEngine
 import com.hvs.plugin.testanimation.runtime.engines.MotionEngine
 import java.awt.Image
@@ -22,8 +22,10 @@ class PhaseExecutor(
     private val onComplete: (PhaseCompletion) -> Unit
 ) {
 
+    private val soundPort: SoundPort = IntelliJSoundAdapter()
+
     init {
-        spec.onStartSound?.let { SoundPlayer.play(SoundMapping.assetFor(it)) }
+        spec.onStartSound?.let { soundPort.play(it) }
     }
 
     // ---- runtime state  ----
@@ -67,7 +69,7 @@ class PhaseExecutor(
         // completion
         if (isComplete(progress)) {
             completed = true
-            spec.onEndSound?.let { SoundPlayer.play(SoundMapping.assetFor(it)) }
+            spec.onEndSound?.let { soundPort.play(it) }
             onComplete(spec.onComplete)
         }
     }

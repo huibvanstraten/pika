@@ -1,6 +1,7 @@
 package com.hvs.plugin.testanimation.overlay
 
 import com.hvs.plugin.anchor.AnchorBoundsProvider
+import com.hvs.plugin.anchor.IntelliJAnchorBoundsProvider
 import com.hvs.plugin.testanimation.phase.PhaseCompletion
 import com.hvs.plugin.testanimation.phase.PhaseSpec
 import java.awt.Color
@@ -12,7 +13,11 @@ class ScreenOverlay(
     boundsProvider: AnchorBoundsProvider
 ) : JWindow() {
 
-    private val delegate = PhaseOverlayDelegate(boundsProvider)
+    private val scheduler = SwingSchedulerAdapter()
+
+    private val anchorBoundsPort = IntelliJAnchorBoundsProvider(boundsProvider)
+
+    private val delegate = PhaseOverlayDelegate(anchorBoundsPort, scheduler)
 
     init {
         isAlwaysOnTop = true

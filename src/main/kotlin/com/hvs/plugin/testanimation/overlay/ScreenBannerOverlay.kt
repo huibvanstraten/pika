@@ -42,6 +42,7 @@ class ScreenBannerOverlay(
 
         isVisible = true
 
+
         fade(0f, 1f) {
             Timer(durationMs) {
                 fade(1f, 0f) { dispose() }

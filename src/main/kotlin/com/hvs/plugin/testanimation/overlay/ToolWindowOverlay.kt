@@ -1,6 +1,7 @@
 package com.hvs.plugin.testanimation.overlay
 
 import com.hvs.plugin.anchor.AnchorBoundsProvider
+import com.hvs.plugin.anchor.IntelliJAnchorBoundsProvider
 import com.hvs.plugin.testanimation.phase.PhaseCompletion
 import com.hvs.plugin.testanimation.phase.PhaseSpec
 import com.hvs.plugin.testanimation.runtime.PhaseExecutor
@@ -9,10 +10,13 @@ import java.awt.Graphics2D
 import javax.swing.JComponent
 
 class ToolWindowOverlay(
-    boundsProvider: AnchorBoundsProvider
+    boundsProvider: AnchorBoundsProvider,
 ) : JComponent() {
 
-    private val delegate = PhaseOverlayDelegate(boundsProvider)
+    private val scheduler = SwingSchedulerAdapter()
+    private val anchorBoundsPort = IntelliJAnchorBoundsProvider(boundsProvider)
+
+    private val delegate = PhaseOverlayDelegate(anchorBoundsPort, scheduler)
 
     internal fun executorForDebug(): PhaseExecutor? =
         delegate.executorForDebug()
