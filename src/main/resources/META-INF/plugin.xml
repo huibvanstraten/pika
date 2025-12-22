@@ -1,15 +1,36 @@
-<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
-    <id>com.github.huibvanstraten.pika</id>
-    <name>pika</name>
+    <id>com.hvs.plugin</id>
+    <name>Animation</name>
     <vendor>huibvanstraten</vendor>
 
     <depends>com.intellij.modules.platform</depends>
 
-    <resource-bundle>messages.MyBundle</resource-bundle>
+    <projectListeners>
+        <listener
+                class="com.hvs.plugin.listener.SuccessfulTestAnimationListener"
+                topic="com.intellij.execution.testframework.sm.runner.SMTRunnerEventsListener"/>
+    </projectListeners>
 
+    <!-- Settings panel -->
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow factoryClass="com.github.huibvanstraten.pika.toolWindow.MyToolWindowFactory" id="MyToolWindow"/>
-        <postStartupActivity implementation="com.github.huibvanstraten.pika.startup.MyProjectActivity" />
+        <applicationConfigurable
+                id="messenger.settings"
+                displayName="The Messenger Test Plugin"
+                instance="com.hvs.plugin.settings.SettingsConfigurable"/>
     </extensions>
+
+    <actions>
+
+    <!-- Toolbar settings button -->
+        <action
+                id="PikaToolbarGroup"
+                class="com.hvs.plugin.settings.actions.ToolbarActionGroup"
+                text="Pika">
+
+            <add-to-group group-id="MainToolbarRight" anchor="last"/>
+
+        </action>
+
+    </actions>
+
 </idea-plugin>
