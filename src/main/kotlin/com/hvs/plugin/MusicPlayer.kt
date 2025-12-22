@@ -1,6 +1,5 @@
 package com.hvs.plugin
 
-
 import com.hvs.plugin.settings.SettingsState
 import com.hvs.plugin.testanimation.assets.MusicAsset
 import javax.sound.sampled.AudioSystem
@@ -11,17 +10,32 @@ import kotlin.time.Duration
 
 object MusicPlayer {
 
+    private enum class State {
+        STOPPED,
+        PLAYING,
+        FADING_OUT
+    }
+
+    private var state = State.STOPPED
     private var clip: Clip? = null
     private var currentAsset: MusicAsset? = null
-    private var fadeThread: Thread? = null
+    private var fadeTimer: Timer? = null
 
     @Synchronized
     fun playLoop(asset: MusicAsset) {
         if (!SettingsState.getInstance().soundEnabled) return
 
-        if (clip?.isRunning == true && currentAsset == asset) return
+        // 🔒 Never interrupt a fade
+        if (state == State.FADING_OUT) {
+            return
+        }
 
-        stop(immediate = true)
+        // Already playing same track
+        if (state == State.PLAYING && currentAsset == asset) {
+            return
+        }
+
+        stopInternal()
 
         val url = requireNotNull(
             MusicPlayer::class.java.getResource(asset.resourcePath)
@@ -34,65 +48,82 @@ object MusicPlayer {
         }
 
         currentAsset = asset
+        state = State.PLAYING
     }
 
     @Synchronized
     fun stop(immediate: Boolean) {
-        val localClip = clip ?: return
-        val asset = currentAsset
+        when (state) {
+            State.STOPPED -> return
 
-        fadeThread?.interrupt()
-        fadeThread = null
+            State.FADING_OUT -> {
+                // 🔒 Fade is terminal
+                return
+            }
 
-        if (!immediate && asset?.fadeOut != null) {
-            fadeThread = Thread {
-                fadeOutAndStop(localClip, asset.fadeOut)
-            }.also { it.start() }
-        } else {
-            localClip.stop()
-            localClip.close()
-            clip = null
-            currentAsset = null
+            State.PLAYING -> {
+                val asset = currentAsset ?: return
+
+                if (!immediate && asset.fadeOut != null) {
+                    state = State.FADING_OUT
+                    fadeOutAndStop(asset.fadeOut)
+                } else {
+                    stopInternal()
+                }
+            }
         }
     }
 
-    private fun fadeOutAndStop(
-        clip: Clip,
-        duration: Duration
-    ) {
+    private fun stopInternal() {
+        fadeTimer?.stop()
+        fadeTimer = null
+
+        clip?.stop()
+        clip?.close()
+
+        clip = null
+        currentAsset = null
+        state = State.STOPPED
+    }
+
+    private fun fadeOutAndStop(duration: Duration) {
+        val localClip = clip ?: return
+
         val control =
-            clip.getControl(FloatControl.Type.MASTER_GAIN) as? FloatControl
-                ?: run {
-                    clip.stop()
-                    clip.close()
-                    return
-                }
+            localClip.getControl(FloatControl.Type.MASTER_GAIN) as? FloatControl
+
+        if (control == null) {
+            // No volume control → timed stop
+            fadeTimer = Timer(duration.inWholeMilliseconds.toInt()) {
+                stopInternal()
+            }.apply { isRepeats = false }.also { it.start() }
+            return
+        }
 
         val fps = 60
-        val steps = (duration.inWholeMilliseconds / (1000 / fps)).toInt().coerceAtLeast(1)
-        val start = control.value
-        val end = control.minimum
+        val intervalMs = 1000 / fps
+        val steps =
+            (duration.inWholeMilliseconds / intervalMs).coerceAtLeast(1)
+
+        val startDb = control.value
+        val endDb = maxOf(control.minimum, -58f)
 
         var step = 0
-        Timer((1000 / fps)) {
+
+        fadeTimer = Timer(intervalMs) {
             step++
-            val progress = step.toDouble() / steps
-
-            val eased = 1.0 - kotlin.math.ln(1 + progress * 9) / kotlin.math.ln(10.0)
-
-            control.value = (start + (end - start) * eased).toFloat()
+            val t = step.toFloat() / steps.toFloat()
+            control.value = startDb + (endDb - startDb) * t
 
             if (step >= steps) {
-                (it.source as Timer).stop()
-                clip.stop()
-                clip.close()
-                synchronized(this) {
-                    if (this.clip == clip) {
-                        this.clip = null
-                        currentAsset = null
-                    }
-                }
+                fadeTimer?.stop()
+                fadeTimer = null
+
+                // settle before stopping → no click
+                Timer(40) {
+                    stopInternal()
+                }.apply { isRepeats = false }.start()
             }
-        }.apply { start() }
+        }.also { it.start() }
     }
 }

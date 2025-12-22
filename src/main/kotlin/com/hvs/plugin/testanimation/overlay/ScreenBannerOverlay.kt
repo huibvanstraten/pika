@@ -1,18 +1,18 @@
 package com.hvs.plugin.testanimation.overlay
 
-import com.hvs.plugin.monitor.GraphicsConfigurationResolver
 import java.awt.AlphaComposite
 import java.awt.Color
 import java.awt.Graphics
 import java.awt.Graphics2D
+import java.awt.GraphicsConfiguration
 import java.awt.Image
-import java.awt.MouseInfo
 import javax.swing.JWindow
 import javax.swing.Timer
 import kotlin.math.roundToInt
 
 class ScreenBannerOverlay(
-    private val image: Image
+    private val image: Image,
+    private val graphicsConfiguration: GraphicsConfiguration,
 ) : JWindow() {
 
     private var alpha = 0f
@@ -28,11 +28,7 @@ class ScreenBannerOverlay(
         val imageWidth = image.getWidth(null)
         val imageHeight = image.getHeight(null)
 
-        val gc = GraphicsConfigurationResolver.forPoint(
-            MouseInfo.getPointerInfo().location
-        )
-
-        val bounds = gc.bounds
+        val bounds = graphicsConfiguration.bounds
 
         setSize(imageWidth, imageHeight)
         setLocation(
@@ -67,7 +63,7 @@ class ScreenBannerOverlay(
         val delta = (to - from) / steps
         var count = 0
 
-        timer = Timer(30) {
+        timer = Timer(60) {
             alpha += delta
             repaint()
             if (++count >= steps) {

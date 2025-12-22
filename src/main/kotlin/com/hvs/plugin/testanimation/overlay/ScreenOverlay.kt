@@ -7,6 +7,7 @@ import com.hvs.plugin.testanimation.phase.PhaseSpec
 import java.awt.Color
 import java.awt.Graphics
 import java.awt.Graphics2D
+import java.awt.GraphicsConfiguration
 import javax.swing.JWindow
 
 class ScreenOverlay(
@@ -55,4 +56,8 @@ class ScreenOverlay(
             g2.drawImage(it.image, 0, 0, it.width, it.height, null)
         }
     }
+
+    fun graphicsConfiguration(): GraphicsConfiguration =
+        this.graphicsConfiguration
+
 }

@@ -65,7 +65,8 @@ class IntelliJOverlayAdapter(
 
     override fun showScreenBanner() {
         ScreenBannerOverlay(
-            image = BannerAssets.TESTS_PASSED
+            image = BannerAssets.TESTS_PASSED,
+            graphicsConfiguration = screenOverlay.graphicsConfiguration,
         ).showCentered()
     }
 
@@ -77,7 +78,6 @@ class IntelliJOverlayAdapter(
     ) {
         when (phase.renderTarget) {
             RenderTarget.SCREEN -> {
-                showScreenBanner()
                 detachToolWindowOverlay()
 
                 val screenPoint = toolWindowParent.locationOnScreen

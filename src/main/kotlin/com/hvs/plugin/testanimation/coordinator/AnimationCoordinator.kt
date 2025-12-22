@@ -21,10 +21,11 @@ class AnimationCoordinator(
         java.lang.Boolean.getBoolean("hvs.plugin.animation.debug")
 
     private val musicPort: MusicPort = IntelliJMusicAdapter()
-    private var musicFadeStarted = false
 
     private val overlayPort: OverlayPort =
         IntelliJOverlayAdapter(toolWindowParent, debugEnabled)
+
+    private var bannerTriggered = false
 
     fun start() {
         if (!settings.enabled) return
@@ -47,10 +48,19 @@ class AnimationCoordinator(
             startX = toolWindowParent.width,
             startY = startY,
             startPhase = overlayPort::startPhase,
+            onLastPhaseStarted = { onLastPhaseStarted() },
             onSequenceComplete = {
 
                 overlayPort.detachToolWindowOverlay()
             }
         ).start()
+    }
+
+    private fun onLastPhaseStarted() {
+        if (bannerTriggered) return
+        bannerTriggered = true
+
+        overlayPort.showScreenBanner()
+        musicPort.stop(immediate = false)
     }
 }

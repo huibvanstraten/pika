@@ -13,6 +13,7 @@ class PhaseSequenceExecutor(
         startY: Int,
         onComplete: (PhaseCompletion, Int, Int) -> Unit
     ) -> Unit,
+    private val onLastPhaseStarted: () -> Unit,
     private val onSequenceComplete: () -> Unit
 ) {
     private var index = 0
@@ -30,6 +31,10 @@ class PhaseSequenceExecutor(
         }
 
         val phase = phases[index]
+
+        if (index == phases.lastIndex) {
+            onLastPhaseStarted()
+        }
 
         startPhase(
             phase,

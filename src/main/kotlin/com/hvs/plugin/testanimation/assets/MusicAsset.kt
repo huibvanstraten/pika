@@ -9,6 +9,6 @@ enum class MusicAsset(
 ) {
     MESSENGER_CLOUD_RUINS(
         resourcePath = "/sounds/music/cloud_ruins.wav",
-        fadeOut = 1200.milliseconds,
+        fadeOut = 4000.milliseconds,
     )
 }
